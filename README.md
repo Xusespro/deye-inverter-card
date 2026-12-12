@@ -103,6 +103,10 @@ This table is for ha-solarman with the `deye_hybrid` profile. With another integ
 
 ### Information screens
 
+| Grid | Battery |
+| --- | --- |
+| <img src="images/grid.jpg" width="400" alt="Grid screen"> | <img src="images/battery.jpg" width="400" alt="Battery screen"> |
+
 Status, Solar, Grid, Battery, Li-BMS, Load and Device Info are 👁️ read only. Data your integration does not provide is hidden or shown as `--`; for example, most Li-BMS values need an integration that provides them.
 
 ### Battery Setting

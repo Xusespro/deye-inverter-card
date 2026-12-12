@@ -100,6 +100,10 @@ Las tablas son para ha-solarman con el perfil `deye_hybrid`. Con otra integraci�
 
 ### Pantallas de información
 
+| Red | Batería |
+| --- | --- |
+| <img src="images/grid.jpg" width="400" alt="Pantalla de red"> | <img src="images/battery.jpg" width="400" alt="Pantalla de batería"> |
+
 Estado, Solar, Red, Batería, Li-BMS, Consumo e Info. equipo son 👁️ de solo lectura. Los datos que no da tu integración se ocultan o salen como `--`; por ejemplo, la mayoría de valores de Li-BMS necesitan una integración que los dé.
 
 ### Ajustes de batería
