@@ -1,0 +1,104 @@
+# Example values for the Grid Setting screens (display only).
+# Replace them with what YOUR inverter shows. Anything you leave out is shown as "--".
+grid_values:
+  general:
+    mode: General Standard
+    mode_index: "0/17"
+    frequency: 50
+    output_voltage: 230
+    type: 1
+  connect:
+    ramp: 60
+    lf: 48
+    hf: 51.5
+    lv: 197
+    hv: 264.5
+    re_ramp: 60
+    re_lf: 48.2
+    re_hf: 51.3
+    re_lv: 199
+    re_hv: 251
+    re_time: 60
+    pf: 1
+  protection:
+    ov10: 253
+    hv3: 264.5
+    hv2: 258
+    hv2_t: 3.55
+    hv1: 253
+    hv1_t: 10
+    lv1: 197
+    lv1_t: 1.5
+    lv2: 190
+    lv2_t: 1.5
+    lv3: 197
+    hf3: 51.5
+    hf2: 51.5
+    hf2_t: 0.5
+    hf1: 51.5
+    hf1_t: 0.5
+    lf1: 48
+    lf1_t: 3
+    lf2: 48
+    lf2_t: 3
+    lf3: 48
+  fw:
+    enabled: false
+    over_droop: 40
+    over_start: 50.2
+    over_stop: 50.2
+    over_start_delay: 0
+    over_stop_delay: 0
+    under_droop: 40
+    under_start: 49.8
+    under_stop: 49.8
+    under_start_delay: 0
+    under_stop_delay: 0
+  vw:
+    enabled: false
+    v1: 109
+    v2: 109.4
+    v3: 110.2
+    v4: 110.7
+    p1: 100
+    p2: 75
+    p3: 50
+    p4: 30
+  vq:
+    enabled: false
+    lock_in: 20
+    lock_out: 5
+    v1: 90
+    v2: 95.7
+    v3: 104.3
+    v4: 112.2
+    q1: 44
+    q2: 0
+    q3: 0
+    q4: -60
+  pq:
+    enabled: false
+    p1: 20
+    p2: 100
+    p3: 100
+    p4: 100
+    q1: 20
+    q2: 20
+    q3: 20
+    q4: 20
+  ppf:
+    enabled: false
+    lock_in: 50
+    lock_out: 100
+    p1: 50
+    p2: 100
+    p3: 100
+    p4: 100
+    pf1: 1
+    pf2: 0.8
+    pf3: 0.8
+    pf4: 0.8
+  lvrt:
+    enabled: false
+    hv1: 115
+    lv1: 50
