@@ -1,3 +1,5 @@
+<p align="center"><img src="images/icon.png" width="150" alt="Deye Inverter Card icon"></p>
+
 # Deye Inverter Card
 
 [English](README.md) · **Español**

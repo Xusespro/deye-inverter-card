@@ -1,3 +1,5 @@
+<p align="center"><img src="images/icon.png" width="150" alt="Deye Inverter Card icon"></p>
+
 # Deye Inverter Card
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
