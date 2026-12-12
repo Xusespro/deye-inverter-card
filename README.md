@@ -2,6 +2,7 @@
 
 # Deye Inverter Card
 
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-18BCF2.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/Xusespro/deye-inverter-card)](https://github.com/Xusespro/deye-inverter-card/releases)
 [![Validate](https://github.com/Xusespro/deye-inverter-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Xusespro/deye-inverter-card/actions/workflows/validate.yml)
@@ -38,7 +39,17 @@ The card is built for [ha-solarman](https://github.com/davidrapan/ha-solarman) a
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (Home Assistant 2026.11 or newer)
+
+The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is built into Home Assistant and replaces HACS.
+
+1. Settings → **Marketplace** → **Add from link** (top right).
+2. In **GitHub link**, paste `https://github.com/Xusespro/deye-inverter-card` and press **Add**. If it asks for the type, choose **Dashboard**. The first time, it may ask you to connect a GitHub account.
+3. Open **Deye Inverter Card**, press **Install** and reload the browser.
+
+If you installed the card with HACS, updating Home Assistant moves it to the Marketplace by itself.
+
+### HACS (Home Assistant 2026.10 or older)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Xusespro&repository=deye-inverter-card&category=plugin)
 

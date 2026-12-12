@@ -35,7 +35,17 @@ Está hecha para [ha-solarman](https://github.com/davidrapan/ha-solarman) y prob
 
 ## Instalación
 
-### HACS (recomendado)
+### Marketplace (Home Assistant 2026.11 o posterior)
+
+El [Marketplace](https://www.home-assistant.io/integrations/marketplace/) viene incluido en Home Assistant y sustituye a HACS.
+
+1. Ajustes → **Marketplace** → **Añadir desde enlace** (arriba a la derecha).
+2. En **Enlace de GitHub**, pega `https://github.com/Xusespro/deye-inverter-card` y pulsa **Añadir**. Si te pide el tipo, elige **Panel de control**. La primera vez puede pedirte que conectes una cuenta de GitHub.
+3. Abre **Deye Inverter Card**, pulsa **Instalar** y recarga el navegador.
+
+Si ya instalaste la tarjeta con HACS, al actualizar Home Assistant pasa sola al Marketplace.
+
+### HACS (Home Assistant 2026.10 o anterior)
 
 [![Abrir en HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Xusespro&repository=deye-inverter-card&category=plugin)
 
