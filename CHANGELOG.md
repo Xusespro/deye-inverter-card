@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0
+
+- Microinverter and generator in the energy flow. They appear only while they give power, with their own flow line, and the generator shows its *Gen Signal*. Tap them for power, energy, voltage and frequency.
+- The flow dots now move at the same steady speed whatever the power, like on the inverter.
+- Gen Port Use: AC couple on grid side and on load side, off grid immediately off and AC Couple Frz High can now be edited. ✔ saves them in the card configuration as `gen_values`; nothing is sent to the inverter.
+- Icon at the top of the README, and installation steps for the Home Assistant Marketplace.
+
 ## v1.0.0
 
 First public release.

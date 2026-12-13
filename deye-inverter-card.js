@@ -5,7 +5,7 @@
  * the entities are found by their translation_key.
  * https://github.com/Xusespro/deye-inverter-card - MIT License
  */
-const DEYE_CARD_VERSION = "1.0.0";
+const DEYE_CARD_VERSION = "1.1.0";
 
 /* ------------------------------------------------------------------ textos */
 const T = {
@@ -23,7 +23,7 @@ const T = {
     backupDelay: "Retardo backup", genPeak: "Recorte picos Gen", ctRatio: "Relación CT", cei: "Informe CEI 0-21", parallel: "Paralelo", master: "Maestro", slave: "Esclavo", modbusSn: "Modbus SN",
     phase: (x) => `Fase ${x}`, exMeter: "Medidor ext. para CT", meterSel: "Tipo de medidor", meter2: "Medidor 2 (Grid Tie)", acLimit: "Límite potencia salida AC", expLimit: "Límite de exportación", impLimit: "Límite de importación",
     lowNoise: "Modo silencioso", lowPower: "Bajo consumo < Bat. baja", mpptScan: "Escaneo multipunto MPPT", pvEnable: (n) => `Activar PV${n}`,
-    genPages: ["Puerto 1"], genMode: "Modo", genInput: "Entrada generador", ratedPower: "Pot. nominal", smartOut: "Salida SmartLoad", microInput: "Entrada microinv.",
+    genPages: ["Puerto 1"], genMode: "Modo", genInput: "Entrada generador", ratedPower: "Pot. nominal", smartOut: "Salida SmartLoad", microInput: "Entrada microinv.", signal: "Señal", xMicro: "Microinversor", xGen: "Generador", freq: "Frec", cardShort: "solo se guarda en la tarjeta", cardOnly: "Se guarda en la configuración de la tarjeta: no cambia el inversor", cardSaved: "Guardado en la tarjeta (el inversor no cambia)", cfgNotFound: "No encuentro esta tarjeta en el panel para guardarla",
     acGrid: "Acople AC lado red", acLoad: "Acople AC lado carga", genToGrid: "GEN conectado a red", onGridOn: "Siempre ON con red", offGridOff: "Apagar al caer la red", acFrz: "Frec. alta acople AC",
     acRO: "Solo lectura: cámbialo en la pantalla del inversor", modeOff: "No se usa en el modo seleccionado",
     battMode: "Modo batería", lithium: "Litio", useV: "Usar V bat.", usePct: "Usar % bat.", noBatt: "Sin batería",
@@ -61,7 +61,7 @@ const T = {
     backupDelay: "Backup Delay", genPeak: "Gen peak-shaving", ctRatio: "CT Ratio", cei: "CEI 0-21 Report", parallel: "Parallel", master: "Master", slave: "Slave", modbusSn: "Modbus SN",
     phase: (x) => `${x} Phase`, exMeter: "Ex_Meter For CT", meterSel: "Meter Select", meter2: "Grid Tie Meter2", acLimit: "AC Output Power Limit", expLimit: "Export power limiter", impLimit: "Import power limiter",
     lowNoise: "Low Noise Mode", lowPower: "Low Power Mode<Low Batt", mpptScan: "MPPT Multi-Point Scanning", pvEnable: (n) => `PV${n} Enable`,
-    genPages: ["PORT Set1"], genMode: "Mode", genInput: "Generator Input", ratedPower: "Rated Power", smartOut: "SmartLoad Output", microInput: "Micro Inv Input",
+    genPages: ["PORT Set1"], genMode: "Mode", genInput: "Generator Input", ratedPower: "Rated Power", smartOut: "SmartLoad Output", microInput: "Micro Inv Input", signal: "Signal", xMicro: "Microinverter", xGen: "Generator", freq: "Freq", cardShort: "saved in the card only", cardOnly: "Saved in the card configuration: the inverter does not change", cardSaved: "Saved in the card (the inverter does not change)", cfgNotFound: "Could not find this card in the dashboard to save it",
     acGrid: "AC couple on grid side", acLoad: "AC couple on load side", genToGrid: "GEN connect to Grid input", onGridOn: "On Grid always on", offGridOff: "off grid immediately off", acFrz: "AC Couple Frz High",
     acRO: "Read only: change it on the inverter screen", modeOff: "Not used in the selected mode",
     battMode: "Batt Mode", lithium: "Lithium", useV: "Use Batt V", usePct: "Use Batt %", noBatt: "No Batt",
@@ -148,7 +148,11 @@ const FLOW = { // puntos en sentido "positivo"
   grid: [[333, 107], [293, 107], [293, 178], [275, 178]], // red -> inversor (importar)
   batt: [[225, 198], [207, 198], [207, 269], [167, 269]], // inversor -> batería (cargar)
   load: [[275, 198], [293, 198], [293, 269], [333, 269]], // inversor -> casa
+  micro: [[250, 101], [250, 163]], // microinversor (arriba) -> inversor
+  gen: [[250, 262], [250, 213]], // generador (abajo) -> inversor
 };
+const FLOW_SPEED = 50; // unidades del dibujo por segundo: misma velocidad sea cual sea la potencia
+const pathLen = (pts) => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
 
 const pt = (cx, cy, r, deg) => {
   const a = (deg * Math.PI) / 180;
@@ -228,6 +232,29 @@ const ICONS_MAIN = {
     <path fill-rule="evenodd" d="M-18.4 -7 L0 -15.6 L18.4 -7 V17.3 H-18.4 Z M-7.6 -3.4 V9.2 H-1.3 V-3.4 Z M1.3 -3.4 V9.2 H7.6 V-3.4 Z"/>
     <path d="M-19.2 20.4 H19.2 L21.8 23.2 H-21.8 Z"/>
   </g>`,
+  /* microinversor: caja con borde rojo (CC arriba, onda abajo) y los cables de los paneles a la izquierda */
+  micro: `<g>
+    <path d="M-23 -8.6 H-12 M-23 -5 H-12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <path d="M-35 5 H-12 M18 4.6 H23" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <rect x="-33.8" y="-10.3" width="10.9" height="3.3" rx="0.6" fill="currentColor"/>
+    <rect x="-33.8" y="-6.6" width="10.9" height="3.3" rx="0.6" fill="currentColor"/>
+    <path d="M-32.8 -9.5 h4.2 v1.7 h-4.2 Z M-27.9 -9.5 h4.2 v1.7 h-4.2 Z M-32.8 -5.8 h4.2 v1.7 h-4.2 Z M-27.9 -5.8 h4.2 v1.7 h-4.2 Z" fill="#f4f4f4"/>
+    <rect x="-12" y="-13" width="30" height="26.7" fill="#b5b5b5" stroke="#b5524f" stroke-width="0.9"/>
+    <path d="M-12 -2.8 H18 M-12 -1.5 H18" fill="none" stroke="#b5524f" stroke-width="0.7"/>
+    <path d="M-2 -8.4 H8.6" fill="none" stroke="#b5524f" stroke-width="1"/>
+    <path d="M-2 -5.4 H8.6" fill="none" stroke="#b5524f" stroke-width="1" stroke-dasharray="2.2 1.7"/>
+    <path d="M-3.30 5.60 L-2.73 4.67 L-2.17 3.80 L-1.60 3.05 L-1.03 2.48 L-0.47 2.12 L0.10 2.00 L0.67 2.12 L1.23 2.48 L1.80 3.05 L2.37 3.80 L2.93 4.67 L3.50 5.60 L4.07 6.53 L4.63 7.40 L5.20 8.15 L5.77 8.72 L6.33 9.08 L6.90 9.20 L7.47 9.08 L8.03 8.72 L8.60 8.15 L9.17 7.40 L9.73 6.53 L10.30 5.60" fill="none" stroke="#b5524f" stroke-width="1" stroke-linejoin="round"/>
+  </g>`,
+  /* generador portátil: tapón arriba, panel con pantalla y dos enchufes, pata y rueda */
+  gen: `<g fill="currentColor">
+    <path d="M-5 -19.5 H5 V-14 H-5 Z"/>
+    <rect x="-22" y="-15.5" width="40" height="27" rx="5"/>
+    <rect x="-18" y="-10" width="32" height="15.5" rx="2" fill="var(--dc-bg-solid)"/>
+    <rect x="-15" y="-7" width="9" height="7.5" rx="1"/>
+    <circle cx="0.5" cy="-3" r="2.7"/><circle cx="8.5" cy="-3" r="2.7"/>
+    <path d="M-20 11 H-13 V17 H-20 Z"/>
+    <circle cx="15" cy="13.5" r="7.6"/><circle cx="15" cy="13.5" r="4.4" fill="var(--dc-bg-solid)"/><circle cx="15" cy="13.5" r="1.9"/>
+  </g>`,
   batt: `<g>
     <rect x="-17" y="-9" width="32" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/>
     <rect x="15" y="-3.5" width="4" height="8" rx="1" fill="currentColor"/>
@@ -246,6 +273,7 @@ class DeyeCard extends HTMLElement {
     this._screen = "main";
     this._page = 0;
     this._draft = {};
+    this._cdraft = {}; // cambios de gen_values (se guardan en la configuración de la tarjeta, no en el inversor)
     this._pending = {};
     this._touMask = null;
     this._map = {};
@@ -260,6 +288,7 @@ class DeyeCard extends HTMLElement {
   static getConfigElement() { return document.createElement("deye-inverter-card-editor"); }
 
   setConfig(config) {
+    this._raw = config;
     this._config = { language: "auto", background: "default", ...config };
     this._mapKey = null;
     this._built = false;
@@ -393,6 +422,7 @@ class DeyeCard extends HTMLElement {
     else if (this._screen === "battinfo") body = this._renderBattInfo();
     else if (this._screen === "loadinfo") body = this._renderLoadInfo();
     else if (this._screen === "status") body = this._renderStatus();
+    else if (this._screen === "xmicro" || this._screen === "xgen") body = this._renderXInfo(this._screen.slice(1));
     else if (this._screen === "bms") body = this._renderBms();
     else if (this._screen === "energy") body = this._renderEnergy();
     else body = this._renderSetup();
@@ -414,6 +444,11 @@ class DeyeCard extends HTMLElement {
     root.querySelectorAll("[data-a]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       this._action(el.dataset.a, el.dataset.p);
+    }));
+    root.querySelectorAll("[data-cv]").forEach((el) => el.addEventListener("change", () => {
+      const n = parseFloat(el.value);
+      this._setCv(el.dataset.cv, isNaN(n) ? undefined : n);
+      this._render();
     }));
     root.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", () => {
       this._setDraft(el.dataset.k, el.value);
@@ -491,6 +526,21 @@ class DeyeCard extends HTMLElement {
         <g transform="translate(${CENTER[0]} ${CENTER[1]}) scale(1.1) translate(${-CENTER[0]} ${-CENTER[1]})">
         ${["pv", "grid", "batt", "load"].map(flow).join("")}
         ${gauge("pv", ICONS_MAIN.pv)}${gauge("grid", ICONS_MAIN.grid)}${gauge("batt", ICONS_MAIN.batt)}${gauge("load", ICONS_MAIN.load)}
+        <g id="x-micro" class="xdev" data-tap="xmicro" data-more="sensor.microinverter_power" style="display:none">
+          ${flow("micro")}
+          <rect x="218" y="50" width="64" height="50" fill="transparent"/>
+          <text id="val-micro" x="250" y="62" class="xval">--</text>
+          <g transform="translate(246.4 85) scale(1.2)">${ICONS_MAIN.micro}</g>
+        </g>
+        <g id="x-gen" class="xdev" data-tap="xgen" data-more="sensor.generator_power" style="display:none">
+          ${flow("gen")}
+          <path d="M243 220 V258" class="sigline"/>
+          <text x="226" y="236" class="sigtxt">${esc(t.signal)}</text><text id="sig-gen" x="226" y="246" class="sigtxt"></text>
+          <rect x="222" y="262" width="56" height="44" fill="transparent"/>
+          <g transform="translate(250 283)">${ICONS_MAIN.gen}</g>
+          <text id="val-gen" x="258" y="238" class="xval st">--</text>
+          <text x="262" y="248" class="unit st">KW</text>
+        </g>
         <g id="gridx" style="display:none"><path d="M286 135.5 L300 149.5 M300 135.5 L286 149.5" class="xmark"/></g>
         <g class="center" data-tap="status" data-more="switch.">
           <circle id="inv-ring" cx="${CENTER[0]}" cy="${CENTER[1]}" r="22" class="ring"/>
@@ -540,24 +590,9 @@ class DeyeCard extends HTMLElement {
         else if (id === "grid") dir = w > 0 ? 1 : -1; // + importar (hacia inversor)
         else if (id === "batt") dir = w < 0 ? 1 : -1; // - cargar (hacia batería)
       }
-      const speed = w === null ? 0 : Math.min(1, Math.abs(w) / max);
-      const dur = (2.6 - 1.6 * speed).toFixed(1);
-      const key = `${dir}|${dur}`;
-      if (this._lastFlow[id] === key) continue;
-      this._lastFlow[id] = key;
-      const pts = dir === -1 ? [...FLOW[id]].reverse() : FLOW[id];
-      const dot = root.getElementById(`dot-${id}`);
-      const arrow = root.getElementById(`arrow-${id}`);
-      if (!dir) { dot.style.display = "none"; arrow.setAttribute("d", "M0 0"); continue; }
-      const mot = root.getElementById(`mot-${id}`);
-      mot.setAttribute("path", ptsToPath(pts));
-      mot.setAttribute("dur", `${dur}s`);
-      dot.style.display = "";
-      const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2];
-      const ang = Math.atan2(y2 - y1, x2 - x1);
-      const a = (d, r) => [x2 + r * Math.cos(ang + d), y2 + r * Math.sin(ang + d)].map((n) => n.toFixed(2)).join(" ");
-      arrow.setAttribute("d", `M${x2 + 2 * Math.cos(ang)} ${y2 + 2 * Math.sin(ang)} L${a(Math.PI - 0.5, 7)} L${a(Math.PI + 0.5, 7)} Z`);
+      this._setFlow(id, dir);
     }
+    this._updateExtra(P);
     const soc = this._st("sensor.battery");
     root.getElementById("soc").textContent = soc && !BAD.includes(soc.state) ? `${Math.round(parseFloat(soc.state))}%` : "--%";
     const sw = this._st("switch.");
@@ -565,6 +600,52 @@ class DeyeCard extends HTMLElement {
     root.getElementById("inv-txt").textContent = sw && BAD.includes(sw.state) ? "--" : on ? "ON" : "OFF";
     root.getElementById("inv-ring").classList.toggle("off", !on);
     root.getElementById("inv-txt").classList.toggle("off", !on);
+  }
+
+  /* puntos y flecha de una línea del flujo: dir 1 = sentido de FLOW, -1 = al revés, 0 = parado */
+  _setFlow(id, dir) {
+    const root = this.shadowRoot;
+    if (this._lastFlow[id] === dir) return;
+    this._lastFlow[id] = dir;
+    const pts = dir === -1 ? [...FLOW[id]].reverse() : FLOW[id];
+    const dot = root.getElementById(`dot-${id}`);
+    const arrow = root.getElementById(`arrow-${id}`);
+    if (!dir) { dot.style.display = "none"; arrow.setAttribute("d", "M0 0"); return; }
+    const mot = root.getElementById(`mot-${id}`);
+    mot.setAttribute("path", ptsToPath(pts));
+    mot.setAttribute("dur", `${(pathLen(pts) / FLOW_SPEED).toFixed(2)}s`);
+    dot.style.display = "";
+    const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2];
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const a = (d, r) => [x2 + r * Math.cos(ang + d), y2 + r * Math.sin(ang + d)].map((n) => n.toFixed(2)).join(" ");
+    arrow.setAttribute("d", `M${x2 + 2 * Math.cos(ang)} ${y2 + 2 * Math.sin(ang)} L${a(Math.PI - 0.5, 7)} L${a(Math.PI + 0.5, 7)} Z`);
+  }
+
+  /* De qué entidades sale cada equipo del puerto Gen. ha-solarman llama "generator_*" a lo que entra por el puerto,
+     sea generador o microinversor; si hay entidades "microinverter_*" se usan esas para el microinversor. */
+  _xBase(kind) {
+    const mode = this._ioMode(), micro = !!this._e("sensor.microinverter_power");
+    if (kind === "micro") return micro ? "microinverter" : mode === "micro" ? "generator" : null;
+    return mode === "micro" || mode === "smart" ? null : this._e("sensor.generator_power") ? "generator" : null;
+  }
+
+  /* microinversor y generador: solo se dibujan mientras dan potencia */
+  _updateExtra() {
+    const root = this.shadowRoot, thr = this._config.flow_threshold ?? 15;
+    for (const kind of ["micro", "gen"]) {
+      const g = root.getElementById(`x-${kind}`);
+      if (!g) continue;
+      const base = this._xBase(kind);
+      const w = base ? this._power(`sensor.${base}_power`) : null;
+      const show = w !== null && Math.abs(w) >= thr;
+      g.style.display = show ? "" : "none";
+      if (base) g.dataset.more = `sensor.${base}_power`;
+      this._setFlow(kind, show ? 1 : 0);
+      if (show) root.getElementById(`val-${kind}`).textContent = kind === "micro" ? `${Math.round(w)}W` : (w / 1000).toFixed(2);
+    }
+    // "Signal on/off": casilla Gen Signal de Ajustes de batería (select charging_signal = Generator o Both)
+    const sig = this._stateVal("select.charging_signal");
+    root.getElementById("sig-gen").textContent = BAD.includes(sig) ? "--" : /gen|both/i.test(sig) ? "on" : "off";
   }
 
   /* ---------------------------------------------------------- menú */
@@ -602,7 +683,7 @@ class DeyeCard extends HTMLElement {
     if (this._page >= pages.length) this._page = 0;
     const title = { batt: t.battSetting, work: this._page === 0 ? t.workMode : t.sysWorkMode, info: t.info, basic: t.basic, gen: t.genPort, adv: t.advanced, gridset: t.gsTitles[this._page] }[this._screen] || "";
     const label = { batt: t.battPages, work: t.workPages, info: [""], basic: [t.basicPage], gen: t.genPages, adv: t.advPages, gridset: t.gsTitles.map((_, i) => t.gsPage(i + 1)) }[this._screen]?.[this._page] || "";
-    const nd = Object.keys(this._draft).length;
+    const nd = Object.keys(this._draft).length + Object.keys(this._cdraft).length;
     return `
       <div class="hdr"><span>${esc(title)}</span>${nd ? `<em class="dirty-n">${nd} ${esc(t.unsaved)}</em>` : ""}</div>
       <div class="body">
@@ -844,6 +925,33 @@ class DeyeCard extends HTMLElement {
       micro: [`number.smartload_on${v}`, `number.smartload_off${v}`] }[mode] || [];
   }
 
+  /* gen_values: lo que el inversor no deja cambiar desde HA. Se ve y se edita aquí, pero solo se guarda en la tarjeta. */
+  _genFallback(k) {
+    const ac = this._st("select.ac_coupling");
+    if (!ac || BAD.includes(ac.state)) return k === "ac_freq_high" ? undefined : false;
+    const raw = Number(ac.attributes.value), num = ac.attributes.value != null && !isNaN(raw);
+    if (k === "ac_grid") return num ? !!(raw & 64) : ac.state === "Grid";
+    if (k === "ac_load") return num ? !!(raw & 128) : ac.state === "Load";
+    return k === "ac_freq_high" ? undefined : false;
+  }
+  _cv(k) {
+    if (k in this._cdraft) return this._cdraft[k];
+    const g = this._config.gen_values;
+    return g && g[k] !== undefined && g[k] !== null ? g[k] : this._genFallback(k);
+  }
+  _setCv(k, v) {
+    const g = this._config.gen_values, base = g && g[k] !== undefined && g[k] !== null ? g[k] : this._genFallback(k);
+    if (String(base) === String(v)) delete this._cdraft[k]; else this._cdraft[k] = v;
+  }
+  _cvChk(k, label) {
+    return `<div class="row"><span title="${esc(this._t.cardOnly)}">${this._chk(!!this._cv(k), "cv", k, true, k in this._cdraft)}</span><span title="${esc(this._t.cardOnly)}">${esc(label)} <i class="cfgmark">*</i></span></div>`;
+  }
+  _cvNum(k, unit, cls = "") {
+    const v = this._cv(k);
+    return `<label class="box ${cls} ${k in this._cdraft ? "dirty" : ""}" title="${esc(this._t.cardOnly)}">
+      <input type="number" inputmode="decimal" data-cv="${k}" value="${esc(v === undefined ? "" : v)}" step="0.01" min="45" max="65"><span class="u">${esc(unit)}</span></label>`;
+  }
+
   _pGen() {
     const t = this._t;
     const mode = this._ioMode();
@@ -862,14 +970,7 @@ class DeyeCard extends HTMLElement {
     };
     const volt = this._useVolt(), u = volt ? "V" : "%", sfx = volt ? "_voltage" : "";
     /* Acople AC: solarman guarda el registro entero en el atributo value (bit 6 = red, bit 7 = carga) y al escribir solo
-       puede activar bits, nunca quitarlos; por eso es de solo lectura */
-    const ac = this._st("select.ac_coupling");
-    const raw = Number(ac?.attributes.value);
-    const acOk = !!ac && !BAD.includes(ac.state);
-    const acOn = (bit, name) => acOk && (ac.attributes.value != null && !isNaN(raw) ? !!(raw & (1 << bit)) : ac.state === name);
-    const acChk = (bit, name, label) => `<div class="row">${acOk
-      ? this._roChk(acOn(bit, name))
-      : this._chk(false, "", "", false)}<span title="${esc(acOk ? t.acRO : t.na)}">${esc(label)}</span></div>`;
+       puede activar bits, nunca quitarlos; por eso no se escribe en el inversor: se parte de lo leído y se guarda en la tarjeta */
     const sw = (key, label) => this._swRow(key, label);
     return `<div class="pg gp">
       <div class="col">
@@ -884,12 +985,13 @@ class DeyeCard extends HTMLElement {
         <div class="row onoff"><span>ON</span>${num(`number.smartload_on${sfx}`, u)}<span>OFF</span>${num(`number.smartload_off${sfx}`, u)}</div>
       </div>
       <div class="col rt">
-        ${acChk(6, "Grid", t.acGrid)}
-        ${acChk(7, "Load", t.acLoad)}
+        ${this._cvChk("ac_grid", t.acGrid)}
+        ${this._cvChk("ac_load", t.acLoad)}
         ${sw("switch.generator_grid_side", t.genToGrid)}
         ${sw("switch.generator_on_grid", t.onGridOn)}
-        ${sw("switch.off_grid_immediately_off", t.offGridOff)}
-        <div class="frz"><span>${esc(t.acFrz)}</span>${this._num("number.ac_couple_frequency_high", "Hz", "mid")}</div>
+        ${this._st("switch.off_grid_immediately_off") ? sw("switch.off_grid_immediately_off", t.offGridOff) : this._cvChk("off_grid_off", t.offGridOff)}
+        <div class="frz"><span>${esc(t.acFrz)}${this._st("number.ac_couple_frequency_high") ? "" : ' <i class="cfgmark">*</i>'}</span>${this._st("number.ac_couple_frequency_high") ? this._num("number.ac_couple_frequency_high", "Hz", "mid") : this._cvNum("ac_freq_high", "Hz", "mid")}</div>
+        <div class="cfgnote">* ${esc(t.cardShort)}</div>
       </div>
     </div>`;
   }
@@ -1219,6 +1321,28 @@ class DeyeCard extends HTMLElement {
       <div class="content"><div class="pg info status">${rows.map(([k, v, cls]) => `<span>${esc(k)}</span><b class="${cls || ""}">${esc(v)}</b>`).join("")}</div></div>`;
   }
 
+  /* toque en el microinversor o el generador: potencia, energía, tensión y frecuencia (como en el inversor) */
+  _renderXInfo(kind) {
+    const t = this._t, base = this._xBase(kind) || (kind === "micro" ? "microinverter" : "generator");
+    const f = (k, d, u) => { const x = this._fmtState(`sensor.${base}_${k}`, d); return x === null ? "--" : `${x}${u}`; };
+    const w = this._power(`sensor.${base}_power`);
+    const kwh = (k) => {
+      const s = this._st(`sensor.${base}_${k}`);
+      let v = s && !BAD.includes(s.state) ? parseFloat(s.state) : NaN;
+      if (isNaN(v)) return "--";
+      if (/^wh$/i.test(s.attributes.unit_of_measurement || "")) v /= 1000;
+      return v >= 1000 ? `${(v / 1000).toFixed(2)} MWh` : `${v.toFixed(1)} KWH`;
+    };
+    return `
+      <div class="hdr"><span>${esc(kind === "micro" ? t.xMicro : t.xGen)}</span><button class="hx" data-a="main">✕</button></div>
+      <div class="solar xinfo">
+        <div>${esc(t.powerLbl)}:${w === null ? "--" : `${Math.round(w)}W`}</div><div>${esc(t.today)}=${kwh("energy_today")}</div>
+        <div></div><div>${esc(t.total)} =${kwh("energy")}</div>
+        <div>L1: ${f("voltage", 0, "V")}</div><div></div>
+        <div>${esc(t.freq)}:${f("frequency", 1, "Hz")}</div><div></div>
+      </div>`;
+  }
+
   _renderLoadInfo() {
     const t = this._t, c = this._config;
     const total = this._power("sensor.load_power", c.x10_load); // consumo total de cargas
@@ -1454,7 +1578,7 @@ class DeyeCard extends HTMLElement {
     if (a === "main") { this._screen = "main"; this._render(); return; }
     if (a === "soon") { this._toast(this._t.soon); return; }
     if (a === "solar") { this._screen = "solar"; this._render(); return; }
-    if (a === "grid" || a === "battinfo" || a === "bms" || a === "loadinfo" || a === "status") { this._screen = a; this._render(); return; }
+    if (a === "grid" || a === "battinfo" || a === "bms" || a === "loadinfo" || a === "status" || a === "xmicro" || a === "xgen") { this._screen = a; this._render(); return; }
     if (a === "energy") { this._screen = "energy"; this._eSrc = p || "solar"; this._eMode = this._eMode || "day"; this._eDate = new Date(); this._render(); this._loadEnergy(); return; }
     if (a === "emode") { this._eMode = p; this._eDate = new Date(); this._loadEnergy(); return; }
     if (a === "edate") {
@@ -1469,9 +1593,10 @@ class DeyeCard extends HTMLElement {
       this._page = (this._page + Number(p) + n) % n;
       this._render(); return;
     }
-    if (a === "cancel") { this._draft = {}; this._touMask = null; this._screen = "menu"; this._render(); return; }
+    if (a === "cancel") { this._draft = {}; this._cdraft = {}; this._touMask = null; this._screen = "menu"; this._render(); return; }
     if (a === "save") { this._save(); return; }
     if (a === "sw") this._setDraft(p, this._isOn(p) ? "off" : "on");
+    else if (a === "cv") this._setCv(p, !this._cv(p));
     else if (a === "dt") { const [part, k] = p.split(":"); this._stepDate(part, Number(k)); }
     else if (a === "wm") this._setDraft("select.work_mode", p);
     else if (a === "io") {
@@ -1513,12 +1638,46 @@ class DeyeCard extends HTMLElement {
     this._render();
   }
 
+  /* Guarda cambios en la configuración de esta tarjeta dentro del panel (hace falta ser administrador y panel en modo UI).
+     La tarjeta se busca comparando su configuración completa con la que tiene el panel guardado. */
+  async _saveCardConfig(patch) {
+    const stable = (o) => Array.isArray(o) ? `[${o.map(stable).join(",")}]`
+      : o && typeof o === "object" ? `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${stable(o[k])}`).join(",")}}` : JSON.stringify(o);
+    const seg = decodeURIComponent(location.pathname.split("/")[1] || "");
+    const url_path = !seg || seg === "lovelace" ? null : seg;
+    const cfg = await this._hass.callWS({ type: "lovelace/config", url_path });
+    const target = stable(this._raw);
+    let n = 0;
+    const walk = (o) => {
+      if (Array.isArray(o)) { o.forEach(walk); return; }
+      if (!o || typeof o !== "object") return;
+      if (o.type === this._raw.type && stable(o) === target) { Object.assign(o, patch); n++; return; }
+      Object.values(o).forEach(walk);
+    };
+    walk(cfg);
+    if (!n) throw new Error(this._t.cfgNotFound);
+    await this._hass.callWS({ type: "lovelace/config/save", url_path, config: cfg });
+    this._raw = { ...this._raw, ...patch };
+    this._config = { ...this._config, ...patch };
+  }
+
   async _save() {
     const t = this._t;
     if (this._touMask !== null && !this._touOption(this._touMask)) { this._toast(t.touNA, true); return; }
     const entries = Object.entries(this._draft);
-    if (!entries.length) { this._toast(t.nothing); return; }
+    const cfgOnly = !entries.length && Object.keys(this._cdraft).length;
+    if (!entries.length && !cfgOnly) { this._toast(t.nothing); return; }
     this._toast(t.saving);
+    let cfgErr = null;
+    if (Object.keys(this._cdraft).length) {
+      try {
+        const gv = { ...(this._config.gen_values || {}), ...this._cdraft };
+        for (const k of Object.keys(gv)) if (gv[k] === undefined) delete gv[k];
+        await this._saveCardConfig({ gen_values: gv });
+        this._cdraft = {};
+      } catch (e) { cfgErr = e.message || String(e); }
+    }
+    if (cfgOnly) { this._render(); if (cfgErr) this._toast(`${t.error}: ${cfgErr}`, true); else this._toast(t.cardSaved); return; }
     // primero selects (modo de batería, etc.), luego el resto
     entries.sort((a, b) => (a[0].startsWith("select.") ? 0 : 1) - (b[0].startsWith("select.") ? 0 : 1));
     const errors = [];
@@ -1538,6 +1697,7 @@ class DeyeCard extends HTMLElement {
     }
     this._touMask = null;
     this._render();
+    if (cfgErr) errors.push(cfgErr);
     if (errors.length) this._toast(`${t.error}: ${errors.join(" · ")}`, true);
     else this._toast(`${t.saved} ✓`);
   }
@@ -1619,6 +1779,15 @@ ha-card.transparent .solar { color:var(--primary-text-color); }
 .dots { fill:none; stroke:currentColor; stroke-width:2.1; stroke-dasharray:0.1 4.4; stroke-linecap:round; }
 .arrow { fill:currentColor; }
 .dot { fill:#2fbf4a; }
+.xinfo { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; align-items:center; padding:2cqw 6cqw 6cqw; font-size:4cqw; font-weight:700; }
+.xdev { cursor:pointer; }
+.cfgmark { color:#ffd54f; font-style:normal; }
+.cfgnote { color:#ffd54f; font-size:2.6cqw; text-align:center; }
+.mainsvg .xval { font-size:13px; fill:#33c44d; }
+.st { text-anchor:start !important; }
+.sigtxt { font-size:9px; font-weight:400 !important; }
+.sigline { fill:none; stroke:#d32f2f; stroke-width:1.5; stroke-dasharray:1.6 2.4; }
+.lum .mainsvg .xval { fill:#3ddc5f; } .lum .sigline { stroke:#ff5a52; }
 .ring { fill:none; stroke:#1f8a3a; stroke-width:3.5; }
 .ring.off { stroke:#9a9a9a; }
 .ontxt { font-size:17px; fill:#1f8a3a !important; }
@@ -1859,7 +2028,8 @@ const KEY_GROUPS = {
       `number.program_${n}_voltage`, `select.program_${n}_charging`])],
   gen: ["select.io_mode", "number.generator_peak_shaving", "number.generator_min_pv_power", "number.smartload_on", "number.smartload_off",
     "number.smartload_on_voltage", "number.smartload_off_voltage", "select.ac_coupling", "switch.generator_grid_side", "switch.generator_on_grid",
-    "switch.off_grid_immediately_off", "number.ac_couple_frequency_high"],
+    "switch.off_grid_immediately_off", "number.ac_couple_frequency_high",
+    ...["generator", "microinverter"].flatMap((b) => ["power", "energy_today", "energy", "voltage", "frequency"].map((k) => `sensor.${b}_${k}`))],
   adv: ["switch.solar_arc_fault", "switch.clear_arc_fault", "switch.system_selfcheck", "switch.drm", "switch.signal_island_mode", "switch.bms_error_stop",
     "number.backup_delay", "switch.generator_peak_shaving", "number.ct_ratio", "switch.cei_0_21_report", "switch.parallel", "select.meter",
     "switch.meter_phase_a", "switch.meter_phase_b", "switch.meter_phase_c", "switch.grid_tie_meter_2", "switch.ats", "number.ac_output_power_limit",

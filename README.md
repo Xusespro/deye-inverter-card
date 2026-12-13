@@ -85,9 +85,16 @@ inverter_power: "6"
 | --- | --- | --- |
 | Solar, grid, battery or load gauge | Opens its detail screen | Opens its history in Home Assistant |
 | ON/OFF circle | Opens the Status screen | Opens the inverter's on/off switch |
+| Microinverter or generator | Opens its screen: power, today, total, voltage and frequency | Opens its history in Home Assistant |
 | Gear | Opens System Setup | – |
 
-The green dots move with the energy and the arrow points to where it is going. When the grid goes down, the grid line shows a red ✕ and the gauge reads **OFFGRID**.
+The green dots move with the energy at a steady speed, and the arrow points to where it is going. When the grid goes down, the grid line shows a red ✕ and the gauge reads **OFFGRID**.
+
+A microinverter (top) or a generator (bottom) on the GEN port appears only while it is giving power. Under the generator, **Signal on/off** is the *Gen Signal* box of Battery Setting. The card reads the `generator_*` entities, or the `microinverter_*` ones if your integration has them. In Micro Inv mode it also uses `generator_*`, the names ha-solarman gives to whatever is on the GEN port.
+
+| Generator | Microinverter |
+| --- | --- |
+| <img src="images/generator.jpg" width="400" alt="Generator in the energy flow"> | <img src="images/microinverter.jpg" width="400" alt="Microinverter in the energy flow"> |
 
 | Off-grid | Status |
 | --- | --- |
@@ -109,6 +116,7 @@ In the settings menus:
 - ✅ **Editable** – you can change it from the card.
 - 👁️ **Read only** – shows the value but cannot change it.
 - ⬜ **Greyed out** – ha-solarman has no entity for it. Change it on the inverter itself.
+- 📝 **Saved in the card** – you can edit it, but ✔ saves it in the card configuration only. The inverter does not change. Marked with `*` on screen.
 
 This table is for ha-solarman with the `deye_hybrid` profile. With another integration, a setting is editable only if there is an entity for it.
 
@@ -166,8 +174,10 @@ Each slot ends when the next one starts, so changing an end time also changes th
 | Power (SmartLoad) | ✅ Editable in SmartLoad mode, up to 8000 W. If the inverter has more than that, ha-solarman reports it as unknown and the card shows `--` |
 | ON / OFF (% or V) | ✅ Editable in SmartLoad and Micro Inv modes |
 | GEN connect to Grid input, On Grid always on | ✅ Editable |
-| AC couple on grid side, on load side | 👁️ Read only. ha-solarman can turn these on but not off again |
-| off grid immediately off, AC Couple Frz High | ⬜ Greyed out |
+| AC couple on grid side, on load side | 📝 Saved in the card. They start from what the inverter reports. ha-solarman can turn these on but not off again, so the card never writes them |
+| off grid immediately off, AC Couple Frz High | 📝 Saved in the card. ✅ Editable if your integration has an entity for it |
+
+See [Gen Port values](#gen-port-values) for how these are saved.
 
 ### Basic Setting
 
@@ -208,6 +218,7 @@ Everything is in the visual editor except the options marked *YAML only*.
 | `background` | `default` | `default`, `dark_night`, `dark_carbon`, `dark_purple`, `dark_green` or `transparent`. |
 | `main_background`, `setup_background` | – | Your own CSS background for the main screen and the menus. |
 | `grid_values` | – | Values for the Grid Setting screens. Display only. |
+| `gen_values` | – | Gen Port Use settings that only the inverter screen can change. Saved from the card with ✔. Display only. |
 | `entities` | detected | Replace individual entities. |
 | `max_pv`, `max_grid`, `max_battery`, `max_load` | `inverter_power` | Separate scale for each gauge, in kW. *YAML only.* |
 | `invert_grid`, `invert_battery` | `false` | Change the sign. The card expects grid + = buying and battery + = discharging. *YAML only.* |
@@ -230,6 +241,20 @@ connect:
 ```
 
 All the available keys are in [`examples/grid_values.yaml`](examples/grid_values.yaml). Anything you leave out shows `--`.
+
+### Gen Port values
+
+On the Gen Port Use screen, the settings marked with `*` cannot be changed from Home Assistant. You can still edit them, so the card shows what you have on the inverter. When you press ✔, the card saves them in its own configuration as `gen_values`. Nothing is sent to the inverter.
+
+Saving needs an administrator account and a dashboard edited from the UI. In a YAML dashboard, write them by hand:
+
+```yaml
+gen_values:
+  ac_grid: true        # AC couple on grid side
+  ac_load: false       # AC couple on load side
+  off_grid_off: false  # off grid immediately off
+  ac_freq_high: 52     # AC Couple Frz High, Hz
+```
 
 ### Other integrations
 
@@ -262,6 +287,8 @@ Night blue, carbon, violet and forest green. There is also a transparent mode th
 **The arrow points the wrong way** – your integration uses the opposite sign. Set `invert_grid: true` or `invert_battery: true`.
 
 **A value shows `--` or a setting is grey** – there is no entity for it, or it is disabled in Home Assistant. Check **Entities (advanced)** in the editor, and the disabled entities of your inverter.
+
+**"Could not find this card in the dashboard to save it"** – the Gen Port values could not be saved. Your dashboard may be in YAML mode: add `gen_values` by hand (see [Gen Port values](#gen-port-values)).
 
 **The charts are empty** – they use long-term statistics, so a newly added inverter needs some time to collect data.
 

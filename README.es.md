@@ -81,9 +81,16 @@ inverter_power: "6"
 | --- | --- | --- |
 | Reloj solar, de red, batería o consumo | Abre su pantalla de detalle | Abre su historial en Home Assistant |
 | Círculo ON/OFF | Abre la pantalla Estado | Abre el interruptor del inversor |
+| Microinversor o generador | Abre su pantalla: potencia, hoy, total, tensión y frecuencia | Abre su historial en Home Assistant |
 | Engranaje | Abre Configuración del sistema | – |
 
-Los puntos verdes se mueven con la energía y la flecha indica hacia dónde va. Si cae la red, su línea muestra una ✕ roja y el reloj pone **SIN RED**.
+Los puntos verdes se mueven con la energía, siempre a la misma velocidad, y la flecha indica hacia dónde va. Si cae la red, su línea muestra una ✕ roja y el reloj pone **SIN RED**.
+
+Si tienes un microinversor (arriba) o un generador (abajo) en el puerto GEN, solo aparecen mientras dan potencia. Junto al generador, **Señal on/off** es la casilla *Gen Signal* de Ajustes de batería. La tarjeta lee las entidades `generator_*`, o las `microinverter_*` si tu integración las tiene. En modo microinversor también usa `generator_*`, que es como ha-solarman llama a lo que entra por el puerto GEN.
+
+| Generador | Microinversor |
+| --- | --- |
+| <img src="images/generator.jpg" width="400" alt="Generador en el flujo de energía"> | <img src="images/microinverter.jpg" width="400" alt="Microinversor en el flujo de energía"> |
 
 | Sin red | Estado |
 | --- | --- |
@@ -105,6 +112,7 @@ En los menús de ajustes:
 - ✅ **Editable**: se puede cambiar desde la tarjeta.
 - 👁️ **Solo lectura**: muestra el valor, pero no se puede cambiar.
 - ⬜ **En gris**: ha-solarman no tiene una entidad para ese ajuste. Cámbialo en el propio inversor.
+- 📝 **Se guarda en la tarjeta**: se puede editar, pero ✔ solo lo guarda en la configuración de la tarjeta. El inversor no cambia. En pantalla lleva un `*`.
 
 Las tablas son para ha-solarman con el perfil `deye_hybrid`. Con otra integración, un ajuste solo es editable si existe su entidad.
 
@@ -162,8 +170,10 @@ Cada tramo acaba cuando empieza el siguiente, así que al cambiar una hora de fi
 | Potencia (SmartLoad) | ✅ Editable en modo SmartLoad, hasta 8000 W. Si el inversor tiene más, ha-solarman lo da como desconocido y la tarjeta muestra `--` |
 | ON / OFF (% o V) | ✅ Editable en los modos SmartLoad y microinversor |
 | GEN conectado a red, Siempre ON con red | ✅ Editable |
-| Acople AC lado red y lado carga | 👁️ Solo lectura. ha-solarman puede activarlos, pero no volver a desactivarlos |
-| Apagar al caer la red, Frec. alta acople AC | ⬜ En gris |
+| Acople AC lado red y lado carga | 📝 Se guarda en la tarjeta. Parte de lo que lee del inversor. ha-solarman puede activarlos, pero no volver a desactivarlos, así que la tarjeta nunca los escribe |
+| Apagar al caer la red, Frec. alta acople AC | 📝 Se guarda en la tarjeta. ✅ Editable si tu integración tiene su entidad |
+
+Cómo se guardan: [Valores de Uso puerto Gen](#valores-de-uso-puerto-gen).
 
 ### Ajustes básicos
 
@@ -204,6 +214,7 @@ Todo está en el editor visual, salvo lo marcado como *solo YAML*.
 | `background` | `default` | `default`, `dark_night`, `dark_carbon`, `dark_purple`, `dark_green` o `transparent`. |
 | `main_background`, `setup_background` | – | Tu propio fondo CSS para la pantalla principal y los menús. |
 | `grid_values` | – | Valores de las pantallas de Ajustes de red. Solo visual. |
+| `gen_values` | – | Ajustes de Uso puerto Gen que solo se cambian en la pantalla del inversor. Se guardan desde la tarjeta con ✔. Solo visual. |
 | `entities` | detectadas | Sustituye entidades sueltas. |
 | `max_pv`, `max_grid`, `max_battery`, `max_load` | `inverter_power` | Escala propia de cada reloj, en kW. *Solo YAML.* |
 | `invert_grid`, `invert_battery` | `false` | Cambia el signo. La tarjeta espera red + = compra y batería + = descarga. *Solo YAML.* |
@@ -226,6 +237,20 @@ connect:
 ```
 
 Todas las claves están en [`examples/grid_values.yaml`](examples/grid_values.yaml). Lo que no pongas sale como `--`.
+
+### Valores de Uso puerto Gen
+
+En Uso puerto Gen, los ajustes con `*` no se pueden cambiar desde Home Assistant. Aun así puedes editarlos, para que la tarjeta muestre lo que tienes en el inversor. Al pulsar ✔, la tarjeta los guarda en su propia configuración como `gen_values`. Al inversor no se envía nada.
+
+Para guardar hace falta una cuenta de administrador y un panel editado desde la interfaz. En un panel en YAML, escríbelos a mano:
+
+```yaml
+gen_values:
+  ac_grid: true        # Acople AC lado red
+  ac_load: false       # Acople AC lado carga
+  off_grid_off: false  # Apagar al caer la red
+  ac_freq_high: 52     # Frec. alta acople AC, Hz
+```
 
 ### Otras integraciones
 
@@ -258,6 +283,8 @@ Azul noche, carbón, violeta y verde bosque. También hay un modo transparente q
 **La flecha va al revés**: tu integración usa el signo contrario. Pon `invert_grid: true` o `invert_battery: true`.
 
 **Un valor sale `--` o un ajuste sale en gris**: no hay entidad para él, o está desactivada en Home Assistant. Mira **Entidades (avanzado)** en el editor y las entidades desactivadas de tu inversor.
+
+**«No encuentro esta tarjeta en el panel para guardarla»**: no se han podido guardar los valores de Uso puerto Gen. Puede que tu panel esté en modo YAML: añade `gen_values` a mano (mira [Valores de Uso puerto Gen](#valores-de-uso-puerto-gen)).
 
 **Los gráficos salen vacíos**: usan las estadísticas a largo plazo, así que un inversor recién añadido necesita un tiempo para tener datos.
 
