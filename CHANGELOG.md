@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.0
+
+- Three-phase and split-phase inverters: the Grid and Load screens show voltage, current and power for each phase (ha-solarman `deye_p3` profile). Generator info shows the voltage of each phase.
+- Grid Setting: tick *Unlock Grid Setting* and enter the installer password (`7777`) to change the grid frequency and the *Normal connect* limits. It locks again when you leave.
+- The microinverter and generator always show positive power.
+- Default `flow_threshold` is now 10 W (was 15 W), so small flows show sooner.
+- New *Grid and load per phase* group in the editor's entity list.
+
 ## v1.1.0
 
 - Microinverter and generator in the energy flow. They appear only while they give power, with their own flow line, and the generator shows its *Gen Signal*. Tap them for power, energy, voltage and frequency.

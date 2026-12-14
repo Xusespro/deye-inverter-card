@@ -35,7 +35,7 @@ The touchscreen of your Deye hybrid inverter as a Home Assistant dashboard card:
 - Home Assistant 2024.11 or newer.
 - A Deye hybrid inverter already in Home Assistant. The card does not talk to the inverter; it uses the entities of your integration.
 
-The card is built for [ha-solarman](https://github.com/davidrapan/ha-solarman) and tested with a **single-phase low-voltage hybrid (SG0\*LP1, 3 MPPT)** using its `deye_hybrid` profile. Other Deye models and other integrations (Modbus YAML, ESPHome, MQTT…) can work if you [assign the entities](#other-integrations), but they have not been tested. The main screen shows totals only, so three-phase inverters have no per-phase view.
+The card is built for [ha-solarman](https://github.com/davidrapan/ha-solarman) and tested with a **single-phase low-voltage hybrid (SG0\*LP1, 3 MPPT)** using its `deye_hybrid` profile. Other Deye models and other integrations (Modbus YAML, ESPHome, MQTT…) can work if you [assign the entities](#other-integrations), but they have not been tested. Three-phase hybrids (ha-solarman `deye_p3` profile) and split-phase inverters show each phase on the Grid and Load screens; the main screen shows totals. Three-phase support has been tested in simulation only.
 
 ## Installation
 
@@ -128,6 +128,10 @@ This table is for ha-solarman with the `deye_hybrid` profile. With another integ
 | --- | --- |
 | <img src="images/grid.jpg" width="400" alt="Grid screen"> | <img src="images/battery.jpg" width="400" alt="Battery screen"> |
 
+On three-phase and split-phase inverters, Grid and Load show voltage, current and power for each phase:
+
+<p align="center"><img src="images/grid-3phase.jpg" width="400" alt="Grid screen on a three-phase inverter"></p>
+
 Status, Solar, Grid, Battery, Li-BMS, Load and Device Info are 👁️ read only. Data your integration does not provide is hidden or shown as `--`; for example, most Li-BMS values need an integration that provides them.
 
 ### Battery Setting
@@ -158,9 +162,10 @@ Each slot ends when the next one starts, so changing an end time also changes th
 
 <img src="images/grid-setting.jpg" width="480" alt="Grid Setting, locked">
 
-👁️ All seven pages are **locked on purpose**: these are grid-code protections and must be changed on the inverter.
+👁️ The seven pages are **locked**, as on the inverter: these are grid-code protections.
 
 - Grid frequency (50/60 Hz) and the *Normal connect* frequency and voltage limits are read live from Home Assistant.
+- ✅ To change them, tick **Unlock Grid Setting** and enter the inverter's installer password (`7777`). The lock comes back when you leave the screen. Only the values above can be changed; everything else stays locked.
 - Everything else shows `--` until you copy your own values into the card. See [Grid Setting values](#grid-setting-values).
 
 ### Gen Port Use
@@ -222,7 +227,7 @@ Everything is in the visual editor except the options marked *YAML only*.
 | `entities` | detected | Replace individual entities. |
 | `max_pv`, `max_grid`, `max_battery`, `max_load` | `inverter_power` | Separate scale for each gauge, in kW. *YAML only.* |
 | `invert_grid`, `invert_battery` | `false` | Change the sign. The card expects grid + = buying and battery + = discharging. *YAML only.* |
-| `flow_threshold` | `15` | Below these watts a flow is shown as stopped. *YAML only.* |
+| `flow_threshold` | `10` | Below these watts a flow is shown as stopped. *YAML only.* |
 
 ### Grid Setting values
 

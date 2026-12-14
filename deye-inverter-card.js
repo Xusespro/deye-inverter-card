@@ -5,7 +5,7 @@
  * the entities are found by their translation_key.
  * https://github.com/Xusespro/deye-inverter-card - MIT License
  */
-const DEYE_CARD_VERSION = "1.1.0";
+const DEYE_CARD_VERSION = "1.2.0";
 
 /* ------------------------------------------------------------------ textos */
 const T = {
@@ -15,7 +15,7 @@ const T = {
     basic: "Ajustes básicos", advanced: "Funciones avanzadas", info: "Info. equipo",
     stTitle: "Estado", stGrid: "Estado de la red", stOn: "Conectada", stPv: "Potencia solar", stGridP: "Potencia red", stLoad: "Potencia cargas", stBatt: "Potencia batería", stBuy: "Compra", stSell: "Venta",
     gsTitles: ["Ajustes de red", "Ajustes de red/Conexión", "Ajustes de red/Protección IP", "Ajustes de red/F(W)", "Ajustes de red/V(W) V(Q)", "Ajustes de red/P(Q) P(F)", "Ajustes de red/LVRT"], gsPage: (n) => `Red ${n}`,
-    gsUnlock: "Desbloquear ajustes", gsLocked: "(no configurable desde HA)", gsRO: "No configurable desde HA: cámbialo en la pantalla del inversor", gsMode: "Modo de red", gsFreq: "Frecuencia red", gsVout: "Voltaje salida INV", gsType: "Tipo de red",
+    gsUnlock: "Desbloquear ajustes", gsLocked: "(bloqueado)", gsUnlocked: "(desbloqueado)", gsRO: "Bloqueado: marca «Desbloquear ajustes» y escribe la contraseña", gsFixed: "No se puede cambiar desde aquí", gsPin: "Contraseña", gsPinBad: "Contraseña incorrecta", ok: "Aceptar", gsMode: "Modo de red", gsFreq: "Frecuencia red", gsVout: "Voltaje salida INV", gsType: "Tipo de red",
     gsTypes: ["Monofásica", "120/240V fase partida", "120/208V trifásica"], gsNormal: "Conexión normal", gsRamp: "Rampa normal", gsLF: "Frec. baja", gsHF: "Frec. alta", gsLV: "Voltaje bajo", gsHV: "Voltaje alto",
     gsRecon: "Reconexión tras fallo", gsReRamp: "Rampa reconex.", gsReTime: "Tiempo reconexión", gsOv10: "Sobretensión U> (media 10 min)", gsOver: "Sobrefrecuencia", gsUnder: "Subfrecuencia", gsDroop: "Estatismo f",
     gsStart: "Frec. inicio", gsStop: "Frec. parada", gsStartD: "Retardo inicio", gsStopD: "Retardo parada",
@@ -53,7 +53,7 @@ const T = {
     basic: "Basic Setting", advanced: "Advanced Function", info: "Device Info.",
     stTitle: "Status", stGrid: "Grid status", stOn: "Connected", stPv: "Solar power", stGridP: "Grid power", stLoad: "Load power", stBatt: "Battery power", stBuy: "Buy", stSell: "Sell",
     gsTitles: ["Grid Setting", "Grid Setting/Connect", "Grid Setting/IP protection", "Grid Setting/F(W)", "Grid Setting/V(W) V(Q)", "Grid Setting/P(Q) P(F)", "Grid Setting/LVRT"], gsPage: (n) => `Grid Set${n}`,
-    gsUnlock: "Unlock Grid Setting", gsLocked: "(not configurable from HA)", gsRO: "Not configurable from HA: change it on the inverter screen", gsMode: "Grid Mode", gsFreq: "Grid Frequency", gsVout: "INV Output Voltage", gsType: "Grid Type",
+    gsUnlock: "Unlock Grid Setting", gsLocked: "(locked)", gsUnlocked: "(unlocked)", gsRO: "Locked: tick «Unlock Grid Setting» and enter the password", gsFixed: "Cannot be changed from here", gsPin: "Password", gsPinBad: "Wrong password", ok: "OK", gsMode: "Grid Mode", gsFreq: "Grid Frequency", gsVout: "INV Output Voltage", gsType: "Grid Type",
     gsTypes: ["Single Phase", "120/240V Split Phase", "120/208V 3 Phase"], gsNormal: "Normal connect", gsRamp: "Normal Ramp rate", gsLF: "Low frequency", gsHF: "High frequency", gsLV: "Low voltage", gsHV: "High voltage",
     gsRecon: "Reconnect after trip", gsReRamp: "Reconn. Ramp rate", gsReTime: "Reconnection Time", gsOv10: "Over voltage U>(10 min. running mean)", gsOver: "Over frequency", gsUnder: "Under frequency", gsDroop: "Droop f",
     gsStart: "start freq f", gsStop: "stop freq f", gsStartD: "start delay f", gsStopD: "stop delay f",
@@ -119,6 +119,15 @@ const slug = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-
   .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const BAD = ["unknown", "unavailable", "", undefined, null];
+/* contraseña de Ajustes de red, la misma que pide el inversor */
+const GS_PIN = "7777";
+/* entidades de ha-solarman que ya controlan algunos campos de Ajustes de red */
+const GS_LIVE = {
+  "connect.lf": "number.grid_frequency_protection_low", "connect.hf": "number.grid_frequency_protection_high",
+  "connect.lv": "number.grid_voltage_protection_low", "connect.hv": "number.grid_voltage_protection_high",
+  "protection.lf3": "number.grid_frequency_protection_low", "protection.hf3": "number.grid_frequency_protection_high",
+  "protection.lv3": "number.grid_voltage_protection_low", "protection.hv3": "number.grid_voltage_protection_high",
+};
 const niceMax = (v) => {
   if (!(v > 0)) return 1;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
@@ -430,7 +439,7 @@ class DeyeCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card class="${transparent ? "transparent" : ""} ${this._dark ? "lum" : ""} ${th ? "dark" : ""}" style="--dc-main-bg:${esc(mainBg)};--dc-setup-bg:${esc(setupBg)};--dc-header-bg:${esc(headerBg)}${thVars}">
-        <div class="screen ${this._screen === "main" ? "main" : "setup"}">${body}</div>
+        <div class="screen ${this._screen === "main" ? "main" : "setup"}">${body}${this._screen === "gridset" ? this._pinBox() : ""}</div>
         <div class="toast" id="toast"></div>
       </ha-card>`;
     this._built = true;
@@ -585,7 +594,7 @@ class DeyeCard extends HTMLElement {
       root.getElementById(`unit-${id}`).style.display = off ? "none" : "";
       // dirección: positivo = sentido de FLOW
       let dir = 0;
-      if (w !== null && Math.abs(w) >= (c.flow_threshold ?? 15)) {
+      if (w !== null && Math.abs(w) >= (c.flow_threshold ?? 10)) {
         if (id === "pv" || id === "load") dir = w > 0 ? 1 : -1;
         else if (id === "grid") dir = w > 0 ? 1 : -1; // + importar (hacia inversor)
         else if (id === "batt") dir = w < 0 ? 1 : -1; // - cargar (hacia batería)
@@ -631,7 +640,7 @@ class DeyeCard extends HTMLElement {
 
   /* microinversor y generador: solo se dibujan mientras dan potencia */
   _updateExtra() {
-    const root = this.shadowRoot, thr = this._config.flow_threshold ?? 15;
+    const root = this.shadowRoot, thr = this._config.flow_threshold ?? 10;
     for (const kind of ["micro", "gen"]) {
       const g = root.getElementById(`x-${kind}`);
       if (!g) continue;
@@ -641,7 +650,7 @@ class DeyeCard extends HTMLElement {
       g.style.display = show ? "" : "none";
       if (base) g.dataset.more = `sensor.${base}_power`;
       this._setFlow(kind, show ? 1 : 0);
-      if (show) root.getElementById(`val-${kind}`).textContent = kind === "micro" ? `${Math.round(w)}W` : (w / 1000).toFixed(2);
+      if (show) root.getElementById(`val-${kind}`).textContent = kind === "micro" ? `${Math.round(Math.abs(w))}W` : (Math.abs(w) / 1000).toFixed(2);
     }
     // "Signal on/off": casilla Gen Signal de Ajustes de batería (select charging_signal = Generator o Both)
     const sig = this._stateVal("select.charging_signal");
@@ -996,37 +1005,60 @@ class DeyeCard extends HTMLElement {
     </div>`;
   }
 
-  /* --- ajustes de red: todo bloqueado ---
-     Los valores salen de la configuración (grid_values); frecuencia y límites de conexión, de HA si existen. Nunca se escribe nada. */
+  /* --- ajustes de red ---
+     Bloqueados por defecto, como en el inversor: la casilla «Desbloquear ajustes» pide la contraseña (GS_PIN).
+     Cada valor sale, por orden, de la entidad de HA que lo controla (GS_LIVE o number.grid_setting_<grupo>_<campo>)
+     o de grid_values (configuración, solo visual). Desbloqueado, los que tienen entidad se pueden cambiar. */
   _gv(path) {
     const [g, k] = path.split(".");
     return this._config.grid_values?.[g]?.[k];
   }
+  _gkey(path, live) {
+    const keys = [live || GS_LIVE[path], `number.grid_setting_${path.replace(".", "_")}`].filter(Boolean);
+    return keys.find((k) => this._st(k)) || null;
+  }
   _gbox(path, dec, unit = "", cls = "", live = null) {
-    const s = live && this._st(live);
+    const key = this._gkey(path, live);
+    if (key && this._gsUnlocked) return this._num(key, unit, cls);
+    const s = key && this._st(key);
     let v = s && !BAD.includes(s.state) ? s.state : this._gv(path);
     const n = v === null || v === undefined || v === "" ? NaN : Number(v);
     v = isNaN(n) ? "--" : `${n.toFixed(dec)}${unit}`;
-    return `<div class="box lock ${cls}" title="${esc(this._t.gsRO)}">${esc(v)}</div>`;
+    return `<div class="box lock ${cls}" title="${esc(this._gsUnlocked ? this._t.gsFixed : this._t.gsRO)}">${esc(v)}</div>`;
   }
   _gchk(group, label) {
-    return `<div class="row ctr">${this._roChk(!!this._gv(`${group}.enabled`), this._t.gsRO)}<span>${esc(label)}</span></div>`;
+    const key = `switch.grid_setting_${group}_enabled`;
+    if (this._st(key) && this._gsUnlocked) return `<div class="row ctr">${this._swChk(key)}<span>${esc(label)}</span></div>`;
+    const on = this._st(key) ? this._isOn(key) : !!this._gv(`${group}.enabled`);
+    return `<div class="row ctr">${this._roChk(on, this._gsUnlocked ? this._t.gsFixed : this._t.gsRO)}<span>${esc(label)}</span></div>`;
   }
-  _grad(on, label) {
-    return `<div class="row"><span class="radio ro ${on ? "on" : ""}" title="${esc(this._t.gsRO)}"></span><span>${esc(label)}</span></div>`;
+  _grad(on, label, act = "", p = "") {
+    if (act && this._gsUnlocked) return `<div class="row">${this._radio(on, act, p, true, false)}<span>${esc(label)}</span></div>`;
+    return `<div class="row"><span class="radio ro ${on ? "on" : ""}" title="${esc(this._gsUnlocked ? this._t.gsFixed : this._t.gsRO)}"></span><span>${esc(label)}</span></div>`;
+  }
+  /* ventana de contraseña dentro de la tarjeta */
+  _pinBox() {
+    if (!this._pin) return "";
+    const t = this._t;
+    return `<div class="pinov"><div class="pinbox">
+      <b>${esc(t.gsPin)}</b>
+      <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" data-pin>
+      <div class="pinbtns"><button class="sbtn" data-a="pinno">${ICON.x}</button><button class="sbtn" data-a="pinok">${ICON.ok}</button></div>
+    </div></div>`;
   }
 
   _pGrid1() {
     const t = this._t;
     const fs = this._st("select.grid_frequency");
-    const f = parseInt(fs && !BAD.includes(fs.state) ? fs.state : this._gv("general.frequency"), 10);
+    const f = parseInt(fs && !BAD.includes(fs.state) ? this._v("select.grid_frequency") : this._gv("general.frequency"), 10);
+    const fa = fs ? "gsfreq" : "";
     const type = Number(this._gv("general.type"));
     return `<div class="pg gs g1">
-      <div class="row">${this._roChk(false, t.gsRO)}<span>${esc(t.gsUnlock)}</span><span class="lockmsg">${esc(t.gsLocked)}</span></div>
-      <div class="row"><span>${esc(t.gsMode)}</span><div class="box lock mode" title="${esc(t.gsRO)}">${esc(this._gv("general.mode") || "--")}</div><span>${esc(this._gv("general.mode_index") || "")}</span></div>
+      <div class="row">${this._chk(!!this._gsUnlocked, "gsunlock", "")}<span>${esc(t.gsUnlock)}</span><span class="lockmsg ${this._gsUnlocked ? "open" : ""}">${esc(this._gsUnlocked ? t.gsUnlocked : t.gsLocked)}</span></div>
+      <div class="row"><span>${esc(t.gsMode)}</span><div class="box lock mode" title="${esc(this._gsUnlocked ? t.gsFixed : t.gsRO)}">${esc(this._gv("general.mode") || "--")}</div><span>${esc(this._gv("general.mode_index") || "")}</span></div>
       <div class="two">
         <span>${esc(t.gsFreq)}</span>
-        <div class="stack">${this._grad(f === 50, "50HZ")}${this._grad(f === 60, "60HZ")}</div>
+        <div class="stack">${this._grad(f === 50, "50HZ", fa, "50")}${this._grad(f === 60, "60HZ", fa, "60")}</div>
         <div class="stack c"><span>${esc(t.gsVout)}</span>${this._gbox("general.output_voltage", 0, "V", "mid")}</div>
       </div>
       <div class="two ty">
@@ -1244,7 +1276,7 @@ class DeyeCard extends HTMLElement {
     const w = this._power("sensor.battery_power", c.x10_battery, c.invert_battery);
     const v = parseFloat(this._st("sensor.battery_voltage")?.state);
     const nom = isNaN(v) ? "" : v < 18 ? "-12V" : v < 36 ? "-24V" : v < 70 ? "-48V" : "-HV";
-    const thr = c.flow_threshold ?? 15;
+    const thr = c.flow_threshold ?? 10;
     const status = w === null ? "—" : Math.abs(w) < thr ? t.standby : w < 0 ? t.charge : t.discharge;
     const f = (k, d, u) => { const x = this._fmtState(k, d); return x === null ? null : `${x}${u}`; };
     const line = (label, val) => (val === null ? "" : `<div>${esc(label)}${val}</div>`);
@@ -1303,7 +1335,7 @@ class DeyeCard extends HTMLElement {
   /* ---------------------------------------------------------- pantalla consumo */
   /* toque en el círculo ON/OFF: temperaturas, estado de la red y potencias */
   _renderStatus() {
-    const t = this._t, c = this._config, thr = c.flow_threshold ?? 15;
+    const t = this._t, c = this._config, thr = c.flow_threshold ?? 10;
     const temp = (k) => { const x = this._fmtState(k, 1); return x === null ? "--" : `${x} °C`; };
     const gs = this._st("binary_sensor.grid");
     const known = !!gs && !BAD.includes(gs.state), off = known && gs.state === "off";
@@ -1336,11 +1368,27 @@ class DeyeCard extends HTMLElement {
     return `
       <div class="hdr"><span>${esc(kind === "micro" ? t.xMicro : t.xGen)}</span><button class="hx" data-a="main">✕</button></div>
       <div class="solar xinfo">
-        <div>${esc(t.powerLbl)}:${w === null ? "--" : `${Math.round(w)}W`}</div><div>${esc(t.today)}=${kwh("energy_today")}</div>
+        <div>${esc(t.powerLbl)}:${w === null ? "--" : `${Math.round(Math.abs(w))}W`}</div><div>${esc(t.today)}=${kwh("energy_today")}</div>
         <div></div><div>${esc(t.total)} =${kwh("energy")}</div>
-        <div>L1: ${f("voltage", 0, "V")}</div><div></div>
-        <div>${esc(t.freq)}:${f("frequency", 1, "Hz")}</div><div></div>
+        ${this._nph(base) > 1 ? [1, 2, 3].filter((n) => this._st(`sensor.${base}_l${n}_voltage`)).map((n) => `<div>L${n}: ${f(`l${n}_voltage`, 0, "V")}</div><div></div>`).join("")
+          : `<div>L1: ${this._st(`sensor.${base}_voltage`) ? f("voltage", 0, "V") : f("l1_voltage", 0, "V")}</div><div></div>`}
+        ${this._st(`sensor.${base}_frequency`) ? `<div>${esc(t.freq)}:${f("frequency", 1, "Hz")}</div><div></div>` : ""}
       </div>`;
+  }
+
+  /* fases que tiene HA para red, cargas, generador... (1 monofásico, 2 fase partida, 3 trifásico) */
+  _nph(base) {
+    return [1, 2, 3].filter((n) => this._st(`sensor.${base}_l${n}_voltage`) || this._st(`sensor.${base}_l${n}_power`)).length;
+  }
+  /* inversores trifásicos o de fase partida: una línea por fase (V, A si existe, W).
+     En el perfil trifásico de ha-solarman la corriente de red por fase es la del CT interno. */
+  _phases(base, x10, invert) {
+    return `<div class="ph3">${[1, 2, 3].filter((n) => this._st(`sensor.${base}_l${n}_voltage`) || this._st(`sensor.${base}_l${n}_power`)).map((n) => {
+      const v = this._fmtState(`sensor.${base}_l${n}_voltage`, 0);
+      const a = this._fmtState(`sensor.${base}_l${n}_current`, 1) ?? (base === "grid" ? this._fmtState(`sensor.internal_ct${n}_current`, 1) : null);
+      const w = this._power(`sensor.${base}_l${n}_power`, x10, invert);
+      return `<div><b>L${n}</b> ${v === null ? "--" : v + "V"}${a !== null ? ` ${a}A` : ""}${w === null || w === undefined ? "" : ` ${Math.round(w)}W`}</div>`;
+    }).join("")}</div>`;
   }
 
   _renderLoadInfo() {
@@ -1355,7 +1403,7 @@ class DeyeCard extends HTMLElement {
       <div class="solar gridscr">
         <div class="gcol">
           <div>${esc(t.powerLbl)}: ${W(total)}</div>
-          <div>L: ${volt === null ? "--" : volt + "V"}</div>
+          ${this._nph("load") > 1 ? this._phases("load", c.x10_load) : `<div>L: ${volt === null ? "--" : volt + "V"}</div>`}
         </div>
         <div class="gcol">
           ${today !== null ? `<div>${esc(t.today)} = ${today} KWH</div>` : ""}
@@ -1376,7 +1424,7 @@ class DeyeCard extends HTMLElement {
     const W = (v) => (v === null || v === undefined ? "--" : `${Math.round(v)}W`);
     const f = (k, d, u) => { const v = this._fmtState(k, d); return v === null ? "--" : `${v}${u}`; };
     const kwh = (k, d) => { const v = this._fmtState(k, d); return v === null ? null : `${v} KWH`; };
-    const thr = c.flow_threshold ?? 15;
+    const thr = c.flow_threshold ?? 10;
     const status = w === null || Math.abs(w) < thr ? "—" : w > 0 ? t.buy : t.sell;
     const block = (title, todayK, totalK) => {
       const td = kwh(todayK, 1), tt = kwh(totalK, 1);
@@ -1391,7 +1439,8 @@ class DeyeCard extends HTMLElement {
           <div class="gh">${esc(status)}</div>
           <div>${W(w)}</div>
           <div>${f("sensor.grid_frequency", 1, "Hz")}</div>
-          <div class="gva"><span>${f("sensor.grid_l1_voltage", 0, "V")}</span><span>${f("sensor.grid_l1_current", 1, "A")}</span></div>
+          ${this._nph("grid") > 1 ? this._phases("grid", c.x10_grid, c.invert_grid)
+            : `<div class="gva"><span>${f("sensor.grid_l1_voltage", 0, "V")}</span><span>${f("sensor.grid_l1_current", 1, "A")}</span></div>`}
           ${ct !== null && ct !== undefined ? `<div>CT: ${W(ct)}</div>` : ""}
           ${ld !== null ? `<div>LD: ${W(ld)}</div>` : ""}
         </div>
@@ -1575,7 +1624,7 @@ class DeyeCard extends HTMLElement {
   /* ---------------------------------------------------------- acciones */
   _action(a, p) {
     if (a === "menu") { this._screen = "menu"; this._render(); return; }
-    if (a === "main") { this._screen = "main"; this._render(); return; }
+    if (a === "main") { this._screen = "main"; this._gsUnlocked = false; this._pin = false; this._render(); return; }
     if (a === "soon") { this._toast(this._t.soon); return; }
     if (a === "solar") { this._screen = "solar"; this._render(); return; }
     if (a === "grid" || a === "battinfo" || a === "bms" || a === "loadinfo" || a === "status" || a === "xmicro" || a === "xgen") { this._screen = a; this._render(); return; }
@@ -1587,13 +1636,33 @@ class DeyeCard extends HTMLElement {
       if (d > new Date()) return;
       this._eDate = d; this._loadEnergy(); return;
     }
-    if (a.startsWith("open:")) { this._screen = a.slice(5); this._page = 0; this._render(); return; }
+    if (a.startsWith("open:")) { this._screen = a.slice(5); this._page = 0; this._gsUnlocked = false; this._pin = false; this._render(); return; }
+    if (a === "gsunlock") {
+      if (this._gsUnlocked) { this._gsUnlocked = false; this._render(); return; }
+      this._pin = true; this._render();
+      const inp = this.shadowRoot.querySelector("[data-pin]");
+      if (inp) { inp.focus(); inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); this._action("pinok"); } else if (ev.key === "Escape") this._action("pinno"); }); }
+      return;
+    }
+    if (a === "pinno") { this._pin = false; this._render(); return; }
+    if (a === "pinok") {
+      const v = this.shadowRoot.querySelector("[data-pin]")?.value || "";
+      this._pin = false;
+      if (v === GS_PIN) this._gsUnlocked = true; else this._toast(this._t.gsPinBad, true);
+      this._render(); return;
+    }
+    if (a === "gsfreq") {
+      const opts = this._st("select.grid_frequency")?.attributes.options || [];
+      const o = opts.find((x) => parseInt(x, 10) === Number(p));
+      if (o) this._setDraft("select.grid_frequency", o);
+      this._render(); return;
+    }
     if (a === "page") {
       const n = this._pages().length;
       this._page = (this._page + Number(p) + n) % n;
       this._render(); return;
     }
-    if (a === "cancel") { this._draft = {}; this._cdraft = {}; this._touMask = null; this._screen = "menu"; this._render(); return; }
+    if (a === "cancel") { this._draft = {}; this._cdraft = {}; this._touMask = null; this._gsUnlocked = false; this._pin = false; this._screen = "menu"; this._render(); return; }
     if (a === "save") { this._save(); return; }
     if (a === "sw") this._setDraft(p, this._isOn(p) ? "off" : "on");
     else if (a === "cv") this._setCv(p, !this._cv(p));
@@ -1756,7 +1825,7 @@ ha-card.transparent .solar { color:var(--primary-text-color); }
 .gcol + .gcol { align-items:flex-start; text-align:left; }
 .gcol + .gcol .gh { align-self:center; margin-right:6cqw; }
 .gcol .gh { margin-top:0.6cqw; }
-.gva { display:flex; gap:8cqw; }
+.gva { display:flex; gap:8cqw; } .ph3 { font-size:3.3cqw; line-height:1.25; } .ph3 b { color:#9fe3ff; margin-right:1cqw; }
 .gcol .sub2 { font-size:3.1cqw; font-weight:400; opacity:.9; }
 .battscr .bcol { display:flex; flex-direction:column; gap:2.8cqw; align-items:center; width:48%; padding-top:1cqw; }
 .bmsscr { font-size:3.5cqw; font-weight:400; gap:1.5cqw; }
@@ -1862,7 +1931,7 @@ ha-card.transparent .mbtn { color:var(--primary-text-color); border-color:var(--
 .gs { font-size:3cqw; } .gs .box { height:5.4cqw; min-width:13.5cqw; font-size:3cqw; box-sizing:border-box; padding:0 0.6cqw; } .gs .chk { width:5.4cqw; height:5.4cqw; }
 .box.lock { color:#333; background:#c9ccc2; cursor:default; white-space:nowrap; } .radio.ro { cursor:default; box-sizing:border-box; }
 .gs i { font-style:normal; text-align:center; } .gs .q > span, .gs .sd > span, .gs .pt > span { white-space:nowrap; }
-.g1 { display:flex; flex-direction:column; justify-content:space-between; font-size:3.4cqw; } .g1 .row:first-child { gap:1.2cqw; font-size:3.2cqw; } .g1 .row:first-child > span { overflow:visible; flex:none; } .g1 .lockmsg { color:#ffd54f; font-size:2.8cqw; } .g1 .box.mode { flex:1; }
+.g1 { display:flex; flex-direction:column; justify-content:space-between; font-size:3.4cqw; } .g1 .row:first-child { gap:1.2cqw; font-size:3.2cqw; } .g1 .row:first-child > span { overflow:visible; flex:none; } .g1 .lockmsg { color:#ffd54f; font-size:2.8cqw; } .g1 .lockmsg.open { color:#5df08a; } .g1 .box.mode { flex:1; }
 .g1 .radio { width:4.4cqw; height:4.4cqw; } .g1 .two { display:grid; grid-template-columns: 25cqw 1fr auto; } .g1 .two.ty { grid-template-columns: 25cqw 1fr; }
 .g1 .stack { display:flex; flex-direction:column; gap:1.3cqw; } .g1 .stack.c { align-items:center; } .g1 .stack.c .box { min-width:22cqw; }
 .gs .q { display:grid; grid-template-columns: 1fr auto 1fr auto; gap:0.8cqw 1.2cqw; align-items:center; } .gs .s2 { grid-column:span 2; }
@@ -1948,6 +2017,15 @@ ha-card.transparent:not(.lum) .info.status .good { color:#1f8a3a; } ha-card.tran
 .dark .ebtn.on { background:#3ddc5f; color:#07210e; }
 .dark .energy-btn { border-color:var(--dc-accent); }
 
+/* contraseña de Ajustes de red */
+.pinov { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:5; }
+.pinbox { display:flex; flex-direction:column; align-items:center; gap:2.4cqw; padding:3cqw 5cqw; border-radius:1.6cqw;
+  background:var(--dc-setup-bg); border:0.45cqw solid #9fe3ff; color:#fff; font-size:3.6cqw; }
+.pinbox input { width:28cqw; height:7cqw; font-size:4.4cqw; text-align:center; letter-spacing:1.5cqw; border-radius:0.8cqw;
+  border:0.35cqw solid #75849a; background:#fbfdf6; color:#111; }
+.pinbtns { display:flex; gap:3cqw; } .pinbtns .sbtn { width:11cqw; height:9cqw; }
+.dark .pinbox { border-color:var(--dc-accent); } .dark .pinbox input { background:#0b0f15; color:#f2f5f9; }
+
 /* aviso */
 .toast { position:absolute; left:50%; bottom:3%; transform:translate(-50%, 150%); background:rgba(20,30,40,.92); color:#fff; padding:1.2% 3%;
   border-radius:999px; font:600 13px Arial, sans-serif; opacity:0; transition:all .25s; pointer-events:none; max-width:90%; text-align:center; }
@@ -2029,12 +2107,14 @@ const KEY_GROUPS = {
   gen: ["select.io_mode", "number.generator_peak_shaving", "number.generator_min_pv_power", "number.smartload_on", "number.smartload_off",
     "number.smartload_on_voltage", "number.smartload_off_voltage", "select.ac_coupling", "switch.generator_grid_side", "switch.generator_on_grid",
     "switch.off_grid_immediately_off", "number.ac_couple_frequency_high",
-    ...["generator", "microinverter"].flatMap((b) => ["power", "energy_today", "energy", "voltage", "frequency"].map((k) => `sensor.${b}_${k}`))],
+    ...["generator", "microinverter"].flatMap((b) => ["power", "energy_today", "energy", "voltage", "frequency", "l1_voltage", "l2_voltage", "l3_voltage"].map((k) => `sensor.${b}_${k}`))],
   adv: ["switch.solar_arc_fault", "switch.clear_arc_fault", "switch.system_selfcheck", "switch.drm", "switch.signal_island_mode", "switch.bms_error_stop",
     "number.backup_delay", "switch.generator_peak_shaving", "number.ct_ratio", "switch.cei_0_21_report", "switch.parallel", "select.meter",
     "switch.meter_phase_a", "switch.meter_phase_b", "switch.meter_phase_c", "switch.grid_tie_meter_2", "switch.ats", "number.ac_output_power_limit",
     "switch.low_noise_mode", "switch.low_power_mode", "switch.mppt_multi_point_scanning",
     "switch.mppt_scanning_pv1", "switch.mppt_scanning_pv2", "switch.mppt_scanning_pv3"],
+  phases: ["sensor.grid_frequency", ...["grid", "load"].flatMap((b) => [1, 2, 3].flatMap((n) =>
+    [`sensor.${b}_l${n}_voltage`, `sensor.${b}_l${n}_power`, ...(b === "grid" ? [`sensor.grid_l${n}_current`, `sensor.internal_ct${n}_current`] : [])]))],
 };
 
 /* ------------------------------------------------------------------ editor visual */
@@ -2101,6 +2181,7 @@ class DeyeCardEditor extends HTMLElement {
         exp("g_work", es ? "Modo de trabajo" : "Work mode", KEY_GROUPS.work),
         exp("g_gen", es ? "Uso puerto Gen" : "Gen port use", KEY_GROUPS.gen),
         exp("g_adv", es ? "Funciones avanzadas" : "Advanced functions", KEY_GROUPS.adv),
+        exp("g_ph", es ? "Red y cargas por fase" : "Grid and load per phase", KEY_GROUPS.phases),
       ] },
     ];
   }

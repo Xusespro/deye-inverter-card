@@ -31,7 +31,7 @@ Las capturas están en inglés. La tarjeta sale en español si tu Home Assistant
 - Home Assistant 2024.11 o posterior.
 - Un inversor híbrido Deye que ya esté en Home Assistant. La tarjeta no habla con el inversor: usa las entidades de tu integración.
 
-Está hecha para [ha-solarman](https://github.com/davidrapan/ha-solarman) y probada con un **híbrido monofásico de baja tensión (SG0\*LP1, 3 MPPT)** con su perfil `deye_hybrid`. Otros modelos Deye y otras integraciones (Modbus YAML, ESPHome, MQTT…) pueden funcionar si [asignas las entidades](#otras-integraciones), pero no están probados. La pantalla principal solo muestra totales, así que en los trifásicos no hay vista por fase.
+Está hecha para [ha-solarman](https://github.com/davidrapan/ha-solarman) y probada con un **híbrido monofásico de baja tensión (SG0\*LP1, 3 MPPT)** con su perfil `deye_hybrid`. Otros modelos Deye y otras integraciones (Modbus YAML, ESPHome, MQTT…) pueden funcionar si [asignas las entidades](#otras-integraciones), pero no están probados. Los híbridos trifásicos (perfil `deye_p3` de ha-solarman) y los de fase partida muestran cada fase en las pantallas de Red y Consumo; la pantalla principal muestra los totales. Lo trifásico solo está probado en simulación.
 
 ## Instalación
 
@@ -124,6 +124,10 @@ Las tablas son para ha-solarman con el perfil `deye_hybrid`. Con otra integraci�
 | --- | --- |
 | <img src="images/grid.jpg" width="400" alt="Pantalla de red"> | <img src="images/battery.jpg" width="400" alt="Pantalla de batería"> |
 
+En los trifásicos y los de fase partida, Red y Consumo muestran voltaje, corriente y potencia de cada fase:
+
+<p align="center"><img src="images/grid-3phase.jpg" width="400" alt="Pantalla de red de un inversor trifásico"></p>
+
 Estado, Solar, Red, Batería, Li-BMS, Consumo e Info. equipo son 👁️ de solo lectura. Los datos que no da tu integración se ocultan o salen como `--`; por ejemplo, la mayoría de valores de Li-BMS necesitan una integración que los dé.
 
 ### Ajustes de batería
@@ -154,9 +158,10 @@ Cada tramo acaba cuando empieza el siguiente, así que al cambiar una hora de fi
 
 <img src="images/grid-setting.jpg" width="480" alt="Ajustes de red, bloqueados">
 
-👁️ Las siete páginas están **bloqueadas a propósito**: son protecciones de la normativa de red y deben cambiarse en el inversor.
+👁️ Las siete páginas están **bloqueadas**, como en el inversor: son protecciones de la normativa de red.
 
 - La frecuencia de red (50/60 Hz) y los límites de frecuencia y voltaje de *Conexión normal* se leen en directo de Home Assistant.
+- ✅ Para cambiarlos, marca **Desbloquear ajustes** y escribe la contraseña de instalador del inversor (`7777`). Al salir de la pantalla se vuelve a bloquear. Solo se pueden cambiar esos valores; el resto sigue bloqueado.
 - Lo demás muestra `--` hasta que copies tus valores en la tarjeta. Mira [Valores de Ajustes de red](#valores-de-ajustes-de-red).
 
 ### Uso puerto Gen
@@ -218,7 +223,7 @@ Todo está en el editor visual, salvo lo marcado como *solo YAML*.
 | `entities` | detectadas | Sustituye entidades sueltas. |
 | `max_pv`, `max_grid`, `max_battery`, `max_load` | `inverter_power` | Escala propia de cada reloj, en kW. *Solo YAML.* |
 | `invert_grid`, `invert_battery` | `false` | Cambia el signo. La tarjeta espera red + = compra y batería + = descarga. *Solo YAML.* |
-| `flow_threshold` | `15` | Por debajo de estos vatios, el flujo se muestra parado. *Solo YAML.* |
+| `flow_threshold` | `10` | Por debajo de estos vatios, el flujo se muestra parado. *Solo YAML.* |
 
 ### Valores de Ajustes de red
 
